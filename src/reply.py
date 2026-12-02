@@ -1,6 +1,6 @@
 """返信係: 自分の投稿に付いた返信・コメントに、公式APIで返事をする（1日の上限つき）"""
 import os, json, time, requests, datetime
-from .common import iter_posts, ROOT, now, killed, load, setting
+from .common import iter_posts, ROOT, now, killed, load, setting, scrub
 from .llm import generate_json
 from .guard import check
 from .budget import BudgetExceeded
@@ -70,7 +70,7 @@ def main():
                 else:
                     items = ig_comments(post["published_id"], os.environ["IG_TOKEN"])
             except requests.HTTPError as e:
-                print("コメントを読めないため飛ばした:", post["id"], post.get("published_id"), e.response.text[:300] if e.response is not None else e)
+                print("コメントを読めないため飛ばした:", post["id"], post.get("published_id"), e.response.text[:300] if e.response is not None else scrub(e))
                 continue
             for c in items:
                 if n >= setting("reply_per_day"): break
@@ -92,7 +92,7 @@ def main():
                     else: ig_reply(c["id"], rep, os.environ["IG_TOKEN"])
                     n += 1; print("replied", c["id"])
                 except Exception as e:                       # 1件の失敗で全体を止めない。次の実行でもう一度試す
-                    print("返信に失敗（次の実行で再試行）:", c["id"], str(e)[:200])
+                    print("返信に失敗（次の実行で再試行）:", c["id"], scrub(e)[:200])
                     if c["id"] in st["ids"]: st["ids"].remove(c["id"])
     except BudgetExceeded as e:
         print(e)

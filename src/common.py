@@ -1,4 +1,4 @@
-import os, yaml, json, pathlib, datetime
+import os, re, yaml, json, pathlib, datetime
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JST = datetime.timezone(datetime.timedelta(hours=9))
 
@@ -40,3 +40,9 @@ def setting(key):
     """立ち上げ期間中は warmup の値を優先して返す"""
     S = load("config/settings.yaml"); w = S.get("warmup") or {}
     return w[key] if in_warmup() and key in w else S[key]
+
+_SECRET_RE = re.compile(r"\b(access_token|refresh_token|client_secret|api_key|key)=[^&\s'\"]+|\b(?:EAA|THAA)[A-Za-z0-9]{20,}|\bsk-ant-[A-Za-z0-9_-]+|\bAIza[0-9A-Za-z_-]{30,}")
+
+def scrub(x):
+    """エラー文やログに混ざるトークン（URLの access_token=... など）を伏せる。保存・表示の前に通す"""
+    return _SECRET_RE.sub(lambda m: f"{m.group(1)}=***" if m.group(1) else "***", str(x))

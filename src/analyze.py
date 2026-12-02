@@ -1,7 +1,7 @@
 """分析係: 公開済み投稿の反応を取得し、テーマごとの成績を data/performance.json に書く"""
 import os, json, requests
 from collections import defaultdict
-from .common import iter_posts, save_post, ROOT, now, load
+from .common import iter_posts, save_post, ROOT, now, load, scrub
 TH = "https://graph.threads.net/v1.0"; IG = __import__("src.common", fromlist=["load"]).load("config/settings.yaml")["ig_graph_base"]
 
 def threads_metrics(mid):
@@ -30,7 +30,7 @@ def main():
         try:
             m = threads_metrics(p["published_id"])
         except Exception as e:
-            print("skip", p["id"], e); continue
+            print("skip", p["id"], scrub(e)); continue
         p["metrics"] = m; p["score"] = score(p["kind"], m); save_post(p)
         agg[p["stage"]].append(p["score"])
         top.append((p["score"], p.get("text") or p.get("caption", "")))

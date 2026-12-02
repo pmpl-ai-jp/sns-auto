@@ -1,6 +1,6 @@
 """毎朝実行: リサーチ係 → 企画係 → 執筆係 → チェック係 の順に動き、当日分を queue/ に保存"""
 import random, json, datetime, os, yaml, copy, re
-from .common import load, now, save_post, killed, ROOT, in_warmup, setting
+from .common import load, now, save_post, killed, ROOT, in_warmup, setting, scrub
 from .llm import generate_json
 from .guard import check, apply_pr, logic_check, design_check, G
 from .render import render_carousel
@@ -129,7 +129,7 @@ JSON: {{"topics": [{{"topic": "1行", "why": "なぜ今話題か1行", "source":
             cache.write_text(json.dumps({"date": now().date().isoformat(), "topics": topics}, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"トレンド: 新しく調査（{len(topics)}件）"); return topics
     except Exception as e:
-        print("トレンド調査をスキップ:", e)
+        print("トレンド調査をスキップ:", scrub(e))
         if cache.exists(): return json.loads(cache.read_text(encoding="utf-8"))["topics"]   # 失敗したら前回の結果で続ける
         return []
 

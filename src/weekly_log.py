@@ -1,7 +1,7 @@
 """週1回: 運用ログ（note下書き用Markdown）を自動生成。公開は人が行う"""
 import json, datetime, os, re, requests
 from collections import Counter
-from .common import iter_posts, now, ROOT, load
+from .common import iter_posts, now, ROOT, load, scrub
 from .llm import generate_json
 
 def main():
@@ -16,7 +16,7 @@ def main():
     rows = [{"日付": p["created"][:10], "媒体": p["kind"], "テーマ": p.get("stage"), "ネタ": p.get("idea"),
              "反応": p.get("metrics"), "スコア": round(p.get("score", 0), 4)} for p in pub]
     rejected = [{"ネタ": p.get("idea"), "止まった理由": (p.get("issues") or [])[:2]} for p in recent if p["status"] == "rejected"]
-    errors = [p.get("error") for p in recent if p["status"] == "error"][-5:]
+    errors = [scrub(p.get("error") or "") for p in recent if p["status"] == "error"][-5:]
     data = {"期間": f"{week_ago:%m/%d}〜{now():%m/%d}", "状態の内訳": dict(st), "公開した投稿": rows,
             "チェックで止めた投稿": rejected, "エラー": errors, "AI費用": cost_summary()}
     out = generate_json(f"""AIエージェントでSNS運用を自動化している人の、週1回の運用ログをnote用に書いてください。

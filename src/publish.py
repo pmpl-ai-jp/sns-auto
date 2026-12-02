@@ -1,6 +1,6 @@
 """1時間ごとに実行: 投稿時刻が来た approved の投稿を1件ずつ公開"""
 import os, time, requests
-from .common import load, now, iter_posts, save_post, killed
+from .common import load, now, iter_posts, save_post, killed, scrub
 
 S = load("config/settings.yaml")
 TH = "https://graph.threads.net/v1.0"
@@ -71,7 +71,7 @@ def main():
                     pid = post_threads(post["text"], post.get("topic", "")) if kind == "threads" else post_instagram(post["images"], post["caption"])
                     post.update(status="published", published_id=pid, published_at=now().isoformat())
                 except Exception as e:
-                    post.update(status="error", error=str(e)[:500])
+                    post.update(status="error", error=scrub(e)[:500])
                     trip_if_failing()
                 save_post(post); print(post["id"], post["status"]); break
 
