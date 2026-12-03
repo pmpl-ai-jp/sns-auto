@@ -6,8 +6,8 @@ S = load("config/settings.yaml")
 TH = "https://graph.threads.net/v1.0"
 IG = __import__("src.common", fromlist=["load"]).load("config/settings.yaml")["ig_graph_base"]
 from .common import in_warmup
-SLOTS = {"threads": [10, 12, 18, 22], "instagram": [20]}  # Threadsは1日4本
-if in_warmup(): SLOTS["threads"] = [10, 12, 18, 22]  # 立ち上げ期間中は1日4回  # JSTの投稿時刻
+SLOTS = {"threads": [8, 10, 12, 15, 18, 22], "instagram": [20]}  # Threadsは1日6本（溜まりの消化。生成は1日4本のまま）
+if in_warmup(): SLOTS["threads"] = [8, 10, 12, 15, 18, 22]  # 立ち上げ期間中は1日6回  # JSTの投稿時刻
 
 def post_threads(text, topic=""):
     """Threadsに投稿する。トピックを付けて失敗したときは、付けずにもう一度試す"""
