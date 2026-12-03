@@ -1,5 +1,5 @@
 """1時間ごとに実行: 投稿時刻が来た approved の投稿を1件ずつ公開"""
-import os, time, requests
+import os, time, datetime, requests
 from .common import load, now, iter_posts, save_post, killed, scrub
 
 S = load("config/settings.yaml")
@@ -64,7 +64,9 @@ def main():
         due = [h for h in slots if h <= t.hour]                 # もう時刻を過ぎた枠の数
         posts = [p for _, p in iter_posts() if p["kind"] == kind]
         done = sum(1 for p in posts if p.get("status") == "published" and str(p.get("published_at", "")).startswith(today))
-        if done >= len(due): continue
+        yday = (t.date() - datetime.timedelta(days=1)).isoformat()      # 昨日、時刻が来たのに出せなかった分は、今日の枠に足す（Threadsのみ・1日だけ繰り越し）
+        carry = max(0, len(slots) - sum(1 for p in posts if p.get("status") == "published" and str(p.get("published_at", "")).startswith(yday))) if kind == "threads" else 0
+        if done >= len(due) + carry: continue
         for path, post in iter_posts():
             if post["kind"] == kind and post["status"] == "approved" and post["created"][:10] <= today:
                 try:
