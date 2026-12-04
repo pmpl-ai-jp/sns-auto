@@ -75,6 +75,12 @@ def main():
             for c in items:
                 if n >= setting("reply_per_day"): break
                 if c["id"] in st["ids"]: continue
+                if post["kind"] == "threads":                      # 自分がすでに（手動で）返信したコメントには、自動で返さない
+                    try:
+                        if any(x.get("is_reply_owned_by_me") for x in threads_replies(c["id"], os.environ["THREADS_TOKEN"])):
+                            print("飛ばした（すでに自分が返信済み）:", c["id"]); st["ids"].append(c["id"]); continue
+                    except Exception as e:                       # 確認できないときは返さず、次の実行で確認し直す
+                        print("返信済みの確認に失敗（次の実行で再確認）:", c["id"], scrub(e)[:200]); continue
                 t = c.get("text", "")
                 hit = [w for w in SKIP if w in t]
                 if not t or hit:                              # 返さない内容は対応済みにする
