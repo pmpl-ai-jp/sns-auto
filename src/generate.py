@@ -567,6 +567,9 @@ def threads_ideas(ig):
 
 def main():
     if killed(): print("KILL_SWITCH ON: skip"); return
+    if not (os.environ.get("IDEA_OVERRIDE") or "").strip():   # 今日分がすでにそろっていたら作り直さない（遅れて動いた定時実行が、公開済みの投稿を上書きしないように）
+        have = len(list((ROOT / "queue").glob(f"{now():%Y%m%d}-threads-*.json")))
+        if have >= setting("threads_per_day"): print(f"今日分はすでに{have}本あるため、作り直さない"); return
     print("立ち上げ期間中" if in_warmup() else "通常運用")
     try:
         w = weights(); ideas = research() if S.get("research_enabled", True) else []   # 止めていても、Threads4本は固定の役割で作る
