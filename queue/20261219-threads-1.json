@@ -11,5 +11,13 @@
   "topic": "AI活用",
   "status": "published",
   "published_id": "18127986989071587",
-  "published_at": "2026-12-19T18:03:22.599899+09:00"
+  "published_at": "2026-12-19T18:03:22.599899+09:00",
+  "metrics": {
+    "views": 5,
+    "likes": 0,
+    "replies": 1,
+    "reposts": 0,
+    "quotes": 0
+  },
+  "score": 0.6
 }
