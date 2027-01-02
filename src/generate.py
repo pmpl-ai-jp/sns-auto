@@ -382,7 +382,7 @@ def make(kind, idx, idea):
         out = generate_json(prompt, role=idea.get("writer", "writer"))
         text = out["text"] if kind == "threads" else out["caption"] + " " + " ".join(s["title"] + s["body"] for s in out["slides"])
         issues = check(text, FACTS_TEXT)
-        if kind == "threads" and not issues: issues = threads_format_issues(out["text"], ask=type_asks(idea.get("format")))   # 形の崩れは書き直しで直す
+        if kind == "threads" and not issues: issues = threads_format_issues(out["text"], ask=type_asks(idea.get("format")), preview=idea.get("preview"))   # 形の崩れは書き直しで直す
         if kind == "threads" and not issues: issues = too_similar(out["text"], "threads")   # 過去の投稿・同じ日の投稿と似すぎていたら書き直し
         suggestions = []
         if not issues: issues, suggestions = logic_check(text)  # 機械チェックを通ったものだけAIで論理チェック
@@ -423,7 +423,7 @@ def make(kind, idx, idea):
 
 
 
-def threads_format_issues(text, ask=True):
+def threads_format_issues(text, ask=True, preview=None):
     """Threadsの文章の形の崩れを見つける（箇条書きの途中の例・括弧書きの補足・呼びかけの不統一）"""
     out = []
     lines = text.split("\n")
@@ -442,6 +442,8 @@ def threads_format_issues(text, ask=True):
         out.append("最後の一文が問いかけ（「？」で終わる質問）になっていない。読者が返信しやすい短い質問で締める")
     if not ask and re.search(r"[？?][」』）)]?\s*$", tail):
         out.append("この型は問いかけで終えない。最後の一文は、「？」を使わず、言い切って終える")
+    if preview and not ("明日" in text and preview in text):
+        out.append(f"明日の予告「明日のテーマは『{preview}』です。」が入っていない。最後の一文の前に、この一文をそのまま入れる")
     if re.search(r"みなさん|皆さん|皆様", text):
         out.append("呼びかけが「あなた」にそろっていない（「みなさん」を使っている）")
     return out
@@ -555,11 +557,18 @@ def threads_ideas(ig):
     for k, r in enumerate(THREADS_ROLES):
         hint = ""
         if k in (1, 2) and n < len(pick): hint = f"。資料の「{pick[n]}」から論点を選ぶ"; n += 1
-        if k == 3:                                                   # 4本目は、最近使っていない用語を1つ渡す
-            bs = basics(); used = " ".join(history(40))
-            fresh = [t for t in bs if f"今回の用語: {t}" not in used] or list(bs)
-            if fresh: t = random.choice(fresh); hint = f"。今回の用語: {t}\n{bs[t]}"
+        preview = None
+        if k == 3:                                                   # 4本目は、用語集を日付順に回す（明日の用語を予告できるように）
+            bs = basics(); terms = list(bs)
+            if terms:
+                t = terms[now().toordinal() % len(terms)]
+                preview = terms[(now().toordinal() + 1) % len(terms)]
+                hint = (f"。今回の用語: {t}\n{bs[t]}"
+                        f"\n最後の一文の前に、明日の予告として「明日のテーマは『{preview}』です。」の一文をそのまま入れる"
+                        "（シリーズ名や番号は付けない、という指示よりこの予告を優先する）。"
+                        "予告の分だけ長くなってよい（全体で190字まで、8行まで）")
         it = {"stage": stages[k], "idea": f"この投稿の役割: {r}{avoid}{hint}"}
+        if preview: it["preview"] = preview
         it["format"] = fm[k]
         if k in (1, 3) and "writer_basic" in S["models"]: it["writer"] = "writer_basic"   # 2本目（AIあるある）と4本目（AI超入門）は軽いモデルで書く
         out.append(it)
@@ -608,6 +617,9 @@ def main():
         for i in range(setting("threads_per_day")):
             it = linked[i] if i < len(linked) else pick()
             p = make("threads", i, it)
+            if p.get("status") != "approved" and i == 3:       # 4本目は明日の予告を守るため、まず同じ役割で作り直す
+                print(f"Threads {i+1}本目が止まったため、同じ役割で作り直す:", p.get("issues"))
+                p = make("threads", i, it)
             if p.get("status") != "approved":                  # 止まったら、別のネタで1回だけ作り直す
                 print(f"Threads {i+1}本目が止まったため、作り直す:", p.get("issues"))
                 make("threads", i, linked[(i + 1) % len(linked)])   # 別の役割（あるあるの種類）で作り直す
